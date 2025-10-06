@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>RAS Teilnehmer-App</title>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@5.0.4/dist/signature_pad.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --ras-yellow: #FFD100;
+      --ras-navy: #002856;
+      --ras-dark: #0f1e3a;
+      --ras-light: #f6f7f9;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: var(--ras-light);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    header {
+      background: var(--ras-yellow);
+      padding: 15px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header img { height: 45px; }
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 25px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    h1 {
+      color: var(--ras-navy);
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    h2 {
+      color: var(--ras-navy);
+      font-size: 1.3rem;
+      margin: 25px 0 15px;
+      font-weight: 600;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--ras-navy);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-left: 10px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-top: 18px;
+      margin-bottom: 6px;
+      color: var(--ras-navy);
+    }
+    .note {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 0.9rem;
+      margin-left: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--ras-navy);
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      white-space: pre-wrap;
+    }
+    .readonly {
+      background: #f9fafb;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 20px; }
+      h1 { font-size: 1.5rem; }
+    }
+    button {
+      background: var(--ras-navy);
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      -webkit-appearance: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    button:active {
+      background: var(--ras-dark);
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-secondary {
+      background: #fff;
+      color: var(--ras-navy);
+      border: 2px solid var(--ras-navy);
+    }
+    .btn-secondary:active {
+      background: var(--ras-navy);
+      color: #fff;
+    }
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+    
+    /* Neue Inline-Signatur Styles */
+    .signature-container {
+      margin-top: 10px;
+    }
+    
+    .sig-trigger {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 30px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: #fafafa;
+      transition: all 0.2s;
+      position: relative;
+      min-height: 100px;
+    }
+    
+    .sig-trigger:hover {
+      background: #f0f0f0;
+      border-color: var(--ras-navy);
+    }
+    
+    .sig-trigger.has-signature {
+      padding: 10px;
+      background: #fff;
+      border-style: solid;
+    }
+    
+    .sig-trigger img {
+      max-width: 100%;
+      max-height: 120px;
+      display: block;
+      margin: 0 auto;
+    }
+    
+    .sig-trigger .placeholder {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    
+    .signature-panel {
+      display: none;
+      background: #f8f9fa;
+      border: 2px solid var(--ras-navy);
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 10px;
+    }
+    
+    .signature-panel.active {
+      display: block;
+    }
+    
+    .sig-canvas {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      width: 100%;
+      height: 200px;
+      display: block;
+      touch-action: none;
+      background: #fff;
+      cursor: crosshair;
+    }
+    
+    @media (min-width: 640px) {
+      .sig-canvas {
+        height: 250px;
+      }
+    }
+    
+    .sig-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+    
+    @media (max-width: 480px) {
+      .sig-buttons button {
+        flex: 1;
+        min-width: 100px;
+      }
+    }
+    
+    .hidden { display: none !important; }
+    .info-box {
+      background: #e6f3ff;
+      border-left: 4px solid var(--ras-navy);
+      padding: 15px;
+      border-radius: 6px;
+      margin: 20px 0;
+      font-size: 0.95rem;
+    }
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-top: 25px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 640px) {
+      .toolbar button {
+        width: 100%;
+      }
+    }
+    .participant-info {
+      background: var(--ras-light);
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+    }
+    @media (pointer: coarse) {
+      button, .sig-trigger {
+        min-height: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="https://www.ras-pipeline.de/images/logo/RAS-Logo-1.png" alt="RAS Logo">
+  </header>
+
+  <div class="container">
+    <!-- Admin Section -->
+    <section id="adminSection">
+      <div class="card">
+        <h1>Admin: Maßnahme definieren <span class="badge" id="modeBadge">ADMIN</span></h1>
+        
+        <label for="art">Art der Veranstaltung <span class="note">(Pflicht)</span></label>
+        <select id="art">
+          <option value="Unterweisung">Unterweisung</option>
+          <option value="Schulung">Schulung</option>
+          <option value="Einweisung">Einweisung</option>
+          <option value="Benutzerdefiniert">Benutzerdefiniert</option>
+        </select>
+        <input id="customArt" class="hidden" placeholder="Benutzerdefinierte Art eingeben">
+
+        <label for="titel">Titel der Veranstaltung <span class="note">(Pflicht)</span></label>
+        <input id="titel" placeholder="z.B. SGU 2025 Januar">
+
+        <label for="thema">Thema / Inhalte <span class="note">(Pflicht, mehrzeilig)</span></label>
+        <textarea id="thema" placeholder="Themen eingeben..."></textarea>
+
+        <label for="kostenstelle">Kostenstelle <span class="note">(Pflicht)</span></label>
+        <input id="kostenstelle" placeholder="z.B. 4711-BAU">
+
+        <label for="ort">Ort <span class="note">(Optional)</span></label>
+        <input id="ort" placeholder="z.B. Bauhof Meppen">
+
+        <label for="durchfuehrung">Durchführender / Verantwortlich <span class="note">(Pflicht)</span></label>
+        <input id="durchfuehrung" placeholder="z.B. Max Mustermann">
+
+        <label>Unterschrift Admin <span class="note">(Pflicht)</span></label>
+        <div class="signature-container">
+          <div class="sig-trigger" id="adminSigTrigger">
+            <div class="placeholder">Hier klicken zum Unterschreiben</div>
+          </div>
+          <div class="signature-panel" id="adminSigPanel">
+            <p style="color: var(--muted); margin-bottom: 10px;">Bitte mit Finger oder Maus unterschreiben:</p>
+            <canvas class="sig-canvas" id="adminCanvas"></canvas>
+            <div class="sig-buttons">
+              <button class="btn-secondary btn-small" id="adminClear">Löschen</button>
+              <div style="display: flex; gap: 10px;">
+                <button class="btn-secondary btn-small" id="adminCancel">Abbrechen</button>
+                <button class="btn-small" id="adminSave">Übernehmen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="generateTnHtml">Teilnehmer-HTML erstellen & herunterladen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Teilnehmer Section -->
+    <section id="teilnehmerSection" class="hidden">
+      <div class="card">
+        <h1>Teilnehmer-Formular <span class="badge">TEILNEHMER</span></h1>
+        
+        <div class="info-box">
+          Bitte tragen Sie Ihren Namen ein, unterschreiben Sie und erstellen Sie Ihre persönliche PDF. Diese senden Sie bitte an den Admin zurück.
+        </div>
+
+        <h2>Maßnahmen-Details (schreibgeschützt)</h2>
+        <div class="participant-info">
+          <p><strong>Art:</strong> <span id="tnArt"></span></p>
+          <p><strong>Titel:</strong> <span id="tnTitel"></span></p>
+          <p><strong>Thema:</strong></p>
+          <pre id="tnThema" style="white-space: pre-wrap; font-family: inherit; margin-top: 5px;"></pre>
+          <p><strong>Kostenstelle:</strong> <span id="tnKostenstelle"></span></p>
+          <p><strong>Ort:</strong> <span id="tnOrt"></span></p>
+          <p><strong>Durchführender:</strong> <span id="tnDurchfuehrung"></span></p>
+        </div>
+
+        <h2>Ihre Daten</h2>
+        
+        <div class="grid">
+          <div>
+            <label for="tnVorname">Vorname <span class="note">(Pflicht)</span></label>
+            <input id="tnVorname" placeholder="Vorname">
+          </div>
+          <div>
+            <label for="tnNachname">Nachname <span class="note">(Pflicht)</span></label>
+            <input id="tnNachname" placeholder="Nachname">
+          </div>
+        </div>
+
+        <label>Ihre Unterschrift <span class="note">(Pflicht)</span></label>
+        <div class="signature-container">
+          <div class="sig-trigger" id="tnSigTrigger">
+            <div class="placeholder">Hier klicken zum Unterschreiben</div>
+          </div>
+          <div class="signature-panel" id="tnSigPanel">
+            <p style="color: var(--muted); margin-bottom: 10px;">Bitte mit Finger oder Maus unterschreiben:</p>
+            <canvas class="sig-canvas" id="tnCanvas"></canvas>
+            <div class="sig-buttons">
+              <button class="btn-secondary btn-small" id="tnClear">Löschen</button>
+              <div style="display: flex; gap: 10px;">
+                <button class="btn-secondary btn-small" id="tnCancel">Abbrechen</button>
+                <button class="btn-small" id="tnSave">Übernehmen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="createPdf">PDF erstellen & per E-Mail senden</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Versteckte Admin-Daten für Teilnehmer-Modus -->
+  <div id="hiddenAdminData" style="display:none;"></div>
+
+  <script>
+    // Touch-Support Detection
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    
+    // Themen-Mapping
+    const themaMap = {
+      1: ['#1 Schweißarbeiten', '#2 Elektrischer Strom am Bau', '#3 Mobile Stromerzeuger'],
+      2: ['#4 Aufstiege und Leitern', '#5 Absturzsicherung auf Baustellen, Seitenschutz/Absperrungen', '#6 Persönliche Schutzausrüstung'],
+      3: ['#7 Handmaschinen', '#8 Prüfungen', '#9 Erdbaumaschinen', '#10 Füllen, Molcharbeiten'],
+      4: ['#11 Transport / Ladungssicherung', '#12 Diesel-Tankanlagen auf Baustellen', '#13 Schutz gegen Ertrinken', '#14 Victaulik Leitungen, Schläuche und Fittings'],
+      5: ['#15 Arbeiten in kontaminierten Bereichen', '#16 Geböschte Baugruben und Gräben', '#17 Verbaute Gräben – waagerechter und senkrechter Verbau'],
+      6: ['#18 Organisation des Arbeitsschutzes im Betrieb', '#19 Brandschutz', '#20 Gefahrstoffe', '#21 Interne Dokumentation Schäden, Mängelberichte, KVP'],
+      7: ['#22 Handwerkzeuge', '#23 Baustellenverkehr', '#24 Reinigen, Molch- und Pumparbeiten mit Chemie'],
+      8: ['#25 Lastaufnahmemittel', '#26 Anschlagen von Lasten, Anschlagmittel'],
+      9: ['#27 Krane', '#28 LKW-Ladekräne', '#29 Organisationsdokumentation'],
+      10: ['#30 Sicherheitskennzeichnung', '#31 Mobile Baukompressoren und LTA'],
+      11: ['#32 Vorbereitung der Baustelle', '#33 Unterkünfte', '#34 Hochdruckreiniger'],
+      12: ['#35 Organisation des Arbeitsschutzes im Betrieb', '#36 Jahresunterweisung, Betriebsanweisungen, Sicherheitshinweise, Unfälle, Schäden']
+    };
+    const monate = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+    // Signature Manager Klasse für wiederverwendbare Signatur-Logik
+    class SignatureManager {
+      constructor(triggerId, panelId, canvasId, clearId, cancelId, saveId) {
+        this.trigger = document.getElementById(triggerId);
+        this.panel = document.getElementById(panelId);
+        this.canvas = document.getElementById(canvasId);
+        this.clearBtn = document.getElementById(clearId);
+        this.cancelBtn = document.getElementById(cancelId);
+        this.saveBtn = document.getElementById(saveId);
+        this.sigPad = null;
+        this.isOpen = false;
+        
+        this.init();
+      }
+      
+      init() {
+        // Trigger zum Öffnen
+        if (this.trigger) {
+          this.trigger.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!this.trigger.classList.contains('has-signature')) {
+              this.open();
+            }
+          });
+        }
+        
+        // Clear Button
+        if (this.clearBtn) {
+          this.clearBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (this.sigPad) this.sigPad.clear();
+          });
+        }
+        
+        // Cancel Button
+        if (this.cancelBtn) {
+          this.cancelBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.close();
+          });
+        }
+        
+        // Save Button
+        if (this.saveBtn) {
+          this.saveBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            this.save();
+          });
+        }
+      }
+      
+      open() {
+        if (this.isOpen) return;
+        
+        this.panel.classList.add('active');
+        this.isOpen = true;
+        
+        // Canvas Setup mit Verzögerung für korrekte Größen
+        setTimeout(() => {
+          this.setupCanvas();
+        }, 50);
+      }
+      
+      close() {
+        if (!this.isOpen) return;
+        
+        this.panel.classList.remove('active');
+        this.isOpen = false;
+        
+        if (this.sigPad) {
+          this.sigPad.off();
+          this.sigPad = null;
+        }
+      }
+      
+      setupCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        const rect = this.canvas.getBoundingClientRect();
+        
+        this.canvas.width = rect.width * ratio;
+        this.canvas.height = rect.height * ratio;
+        
+        const ctx = this.canvas.getContext('2d');
+        ctx.scale(ratio, ratio);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, rect.width, rect.height);
+        
+        this.sigPad = new SignaturePad(this.canvas, {
+          backgroundColor: 'rgba(255,255,255,0)',
+          penColor: '#000',
+          minWidth: isTouchDevice ? 1.5 : 1,
+          maxWidth: isTouchDevice ? 3.5 : 2.5,
+          velocityFilterWeight: 0.7,
+          throttle: 0
+        });
+      }
+      
+      save() {
+        if (!this.sigPad || this.sigPad.isEmpty()) {
+          alert('Bitte unterschreiben Sie.');
+          return;
+        }
+        
+        const dataUrl = this.sigPad.toDataURL('image/png');
+        this.trigger.innerHTML = '<img src="' + dataUrl + '" alt="Unterschrift">';
+        this.trigger.classList.add('has-signature');
+        this.close();
+      }
+      
+      getSignature() {
+        const img = this.trigger.querySelector('img');
+        return img ? img.src : null;
+      }
+      
+      hasSignature() {
+        return this.trigger.classList.contains('has-signature');
+      }
+    }
+
+    // Globale Signatur-Manager
+    let adminSigManager = null;
+    let tnSigManager = null;
+
+    // HAUPTINITIALISIERUNG
+    function initialize() {
+      console.log('App wird initialisiert...');
+      const adminSection = document.getElementById('adminSection');
+      const teilnehmerSection = document.getElementById('teilnehmerSection');
+      
+      const isTeilnehmer = adminSection.classList.contains('hidden');
+      
+      if (isTeilnehmer) {
+        console.log('Teilnehmer-Modus erkannt');
+        initTeilnehmerMode();
+      } else {
+        console.log('Admin-Modus erkannt');
+        initAdminMode();
+      }
+    }
+
+    function initAdminMode() {
+      const artSelect = document.getElementById('art');
+      const customArtInput = document.getElementById('customArt');
+      const titelInput = document.getElementById('titel');
+      const themaInput = document.getElementById('thema');
+
+      // Signatur-Manager für Admin
+      adminSigManager = new SignatureManager(
+        'adminSigTrigger', 
+        'adminSigPanel', 
+        'adminCanvas',
+        'adminClear',
+        'adminCancel',
+        'adminSave'
+      );
+
+      // Auto-fill für Unterweisung
+      function updateDefaults() {
+        const art = artSelect.value;
+        const now = new Date();
+        const monat = now.getMonth() + 1;
+        const jahr = now.getFullYear();
+        const monatName = monate[now.getMonth()];
+
+        customArtInput.classList.toggle('hidden', art !== 'Benutzerdefiniert');
+
+        if (art === 'Unterweisung') {
+          titelInput.value = 'SGU ' + jahr + ' ' + monatName;
+          const themen = themaMap[monat] || themaMap[12]; // Fallback zu Dezember
+          themaInput.value = themen.join('\n\n');
+        }
+      }
+
+      artSelect.addEventListener('change', updateDefaults);
+      updateDefaults();
+
+      // Teilnehmer-HTML generieren
+      document.getElementById('generateTnHtml').addEventListener('click', generateTeilnehmerHtml);
+    }
+
+    function generateTeilnehmerHtml() {
+      const art = document.getElementById('art').value === 'Benutzerdefiniert' 
+        ? document.getElementById('customArt').value.trim() 
+        : document.getElementById('art').value;
+      const titel = document.getElementById('titel').value.trim();
+      const thema = document.getElementById('thema').value.trim();
+      const kostenstelle = document.getElementById('kostenstelle').value.trim();
+      const ort = document.getElementById('ort').value.trim();
+      const durchfuehrung = document.getElementById('durchfuehrung').value.trim();
+
+      if (!art || !titel || !thema || !kostenstelle || !durchfuehrung) {
+        alert('Bitte alle Pflichtfelder ausfüllen!');
+        return;
+      }
+
+      if (!adminSigManager.hasSignature()) {
+        alert('Bitte Admin-Unterschrift hinzufügen!');
+        return;
+      }
+
+      const adminSigData = adminSigManager.getSignature();
+
+      // DOM auf Teilnehmer-Modus umschalten für Export
+      document.getElementById('adminSection').classList.add('hidden');
+      document.getElementById('teilnehmerSection').classList.remove('hidden');
+      document.getElementById('modeBadge').textContent = 'TEILNEHMER';
+
+      // Daten befüllen
+      document.getElementById('tnArt').textContent = art;
+      document.getElementById('tnTitel').textContent = titel;
+      document.getElementById('tnThema').textContent = thema;
+      document.getElementById('tnKostenstelle').textContent = kostenstelle;
+      document.getElementById('tnOrt').textContent = ort || '–';
+      document.getElementById('tnDurchfuehrung').textContent = durchfuehrung;
+
+      // Admin-Signatur versteckt speichern
+      const hiddenData = document.getElementById('hiddenAdminData');
+      hiddenData.setAttribute('data-adminsig', adminSigData);
+
+      // HTML exportieren
+      const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const filename = 'TN_' + titel.replace(/[^\w-]+/g, '_') + '.html';
+      
+      // Download für alle Browser
+      if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+        window.navigator.msSaveOrOpenBlob(blob, filename);
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+      }
+
+      // Zurück zu Admin
+      setTimeout(() => {
+        document.getElementById('adminSection').classList.remove('hidden');
+        document.getElementById('teilnehmerSection').classList.add('hidden');
+        document.getElementById('modeBadge').textContent = 'ADMIN';
+        alert('Teilnehmer-HTML "' + filename + '" wurde erstellt.\n\nBitte versenden Sie diese Datei per E-Mail an alle Teilnehmer.');
+      }, 500);
+    }
+
+    function initTeilnehmerMode() {
+      console.log('Teilnehmer-Modus wird initialisiert...');
+      
+      // Signatur-Manager für Teilnehmer
+      tnSigManager = new SignatureManager(
+        'tnSigTrigger',
+        'tnSigPanel',
+        'tnCanvas',
+        'tnClear',
+        'tnCancel',
+        'tnSave'
+      );
+
+      // PDF-Button
+      const createPdfBtn = document.getElementById('createPdf');
+      if (createPdfBtn) {
+        createPdfBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          console.log('PDF-Button geklickt');
+          createTeilnehmerPdf();
+        });
+      }
+    }
+
+    function createTeilnehmerPdf() {
+      console.log('PDF wird erstellt...');
+      
+      const vorname = document.getElementById('tnVorname').value.trim();
+      const nachname = document.getElementById('tnNachname').value.trim();
+
+      if (!vorname || !nachname) {
+        alert('Bitte Vor- und Nachname eingeben!');
+        return;
+      }
+
+      if (!tnSigManager || !tnSigManager.hasSignature()) {
+        alert('Bitte unterschreiben Sie!');
+        return;
+      }
+
+      const tnSigData = tnSigManager.getSignature();
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        console.error('jsPDF nicht geladen');
+        alert('PDF-Bibliothek konnte nicht geladen werden. Bitte überprüfen Sie Ihre Internetverbindung und laden Sie die Seite neu.');
+        return;
+      }
+
+      try {
+        const hiddenData = document.getElementById('hiddenAdminData');
+        const adminSigData = hiddenData ? hiddenData.getAttribute('data-adminsig') : null;
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        let y = 50;
+        const lh = 18;
+        const left = 40;
+
+        // Header
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.setTextColor(0, 40, 86);
+        doc.text('Teilnehmerliste / Kenntnisnahme', pageW / 2, y, { align: 'center' });
+        y += 35;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+
+        const artText = document.getElementById('tnArt').textContent;
+        const titelText = document.getElementById('tnTitel').textContent;
+        const themaText = document.getElementById('tnThema').textContent;
+        const kostenText = document.getElementById('tnKostenstelle').textContent;
+        const ortText = document.getElementById('tnOrt').textContent;
